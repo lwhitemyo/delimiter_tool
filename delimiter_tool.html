@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Newlines → Delimited</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+  header{padding:16px 20px;border-bottom:1px solid #1f2937}
+  h1{font-size:18px;margin:0}
+  .wrap{padding:16px 20px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  input[type=text]{padding:8px;border-radius:8px;border:1px solid #334155;background:#0b1220;color:#e2e8f0}
+  button{padding:8px 12px;border-radius:8px;border:1px solid #334155;background:#111827;color:#e2e8f0;cursor:pointer}
+  button:hover{background:#0b1220}
+  label{display:flex;gap:8px;align-items:center}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  textarea{width:100%;height:320px;padding:12px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#e2e8f0;resize:vertical}
+  .hint{opacity:.7;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>Newlines → Delimited</h1></header>
+<div class="wrap">
+  <div class="controls">
+    <span>Delimiter:</span>
+    <input id="delim" type="text" value=", " size="8" />
+    <button data-d=", ">Comma</button>
+    <button data-d="; ">Semicolon</button>
+    <button data-d=" | ">Pipe</button>
+    <button data-d="\t">Tab</button>
+    <label><input id="quote" type="checkbox" /> Wrap items in quotes</label>
+    <label><input id="skipblank" type="checkbox" checked /> Skip blank lines</label>
+    <button id="copyBtn">Copy result</button>
+    <button id="downloadBtn">Download .txt</button>
+  </div>
+  <div class="hint">Tip: you can type <code>\t</code> for tab, <code>\n</code> for newline inside the delimiter box.</div>
+  <div class="grid" style="margin-top:12px">
+    <div>
+      <div class="hint">Input (one item per line)</div>
+      <textarea id="input" placeholder="apple&#10;banana&#10;cherry"></textarea>
+    </div>
+    <div>
+      <div class="hint">Output (delimiter-separated)</div>
+      <textarea id="output" readonly></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const input = $("input");
+  const output = $("output");
+  function unescapeDelim(s){return s.replace(/\\t/g,"\t").replace(/\\n/g,"\n").replace(/\\r/g,"\r");}
+  function quoteCSV(s){return `"${String(s).replace(/"/g,'""')}"`;}
+  function convert(){
+    const raw = $("input").value; // not used; fix variable shadowing
+  }
+</script>
+
+<script>
+  const taIn = document.getElementById("input");
+  const taOut = document.getElementById("output");
+  const delimEl = document.getElementById("delim");
+  const quoteEl = document.getElementById("quote");
+  const skipblankEl = document.getElementById("skipblank");
+
+  function unescapeDelim(s){
+    return s.replace(/\\t/g, "\t")
+            .replace(/\\n/g, "\n")
+            .replace(/\\r/g, "\r");
+  }
+  function quoteCSV(s){ return `"${String(s).replace(/"/g,'""')}"`; }
+
+  function run(){
+    const raw = taIn.value;
+    const delim = unescapeDelim(delimEl.value);
+    const parts = raw.split(/\r?\n/).map(s=>s.trim());
+    const items = skipblankEl.checked ? parts.filter(Boolean) : parts;
+    const final = (quoteEl.checked ? items.map(quoteCSV) : items).join(delim);
+    taOut.value = final;
+  }
+
+  // Preset buttons
+  for (const btn of document.querySelectorAll("button[data-d]")){
+    btn.addEventListener("click", () => { delimEl.value = btn.getAttribute("data-d"); run(); });
+  }
+
+  // Live updates
+  ["input","change","keyup"].forEach(ev=>{
+    taIn.addEventListener(ev, run);
+    delimEl.addEventListener(ev, run);
+    quoteEl.addEventListener(ev, run);
+    skipblankEl.addEventListener(ev, run);
+  });
+
+  // Copy
+  document.getElementById("copyBtn").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(taOut.value); alert("Copied!"); }
+    catch { taOut.select(); document.execCommand("copy"); alert("Copied!"); }
+  });
+
+  // Download
+  document.getElementById("downloadBtn").addEventListener("click", () => {
+    const blob = new Blob([taOut.value], {type: "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "delimited.txt"; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Initial sample
+  taIn.value = "apple\nbanana\ncherry\ndate";
+  run();
+</script>
+</body>
+</html>
